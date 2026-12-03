@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GhostSchema — Local-First Privacy Vault & Synthetic Data Twin Studio</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 28 28" fill="none">
+          <path d="M14 2L24 6.2V13.4C24 19.6 19.7 24.8 14 26.5C8.3 24.8 4 19.6 4 13.4V6.2L14 2Z" stroke="currentColor" stroke-width="2" fill="rgba(16,185,129,0.14)"/>
+          <circle cx="11" cy="13" r="2.1" fill="#34d399"/>
+          <circle cx="17" cy="13" r="2.1" fill="#38bdf8"/>
+          <path d="M10 18.5C11.2 19.7 16.8 19.7 18 18.5" stroke="#a7f3d0" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>GhostSchema</h1>
+        <p class="subtitle">Local-First Privacy Vault &amp; Synthetic Data Twin Generator</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="pill-local">
+        <span class="dot-live"></span>
+        100% Offline Local Engine
+      </span>
+      <button id="btnResetView" class="btn btn-ghost hidden">Load Different Dataset</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Step 1: Ingest -->
+    <section id="ingestSection" class="panel ingest-panel">
+      <div class="section-head">
+        <h2>1. Load Sensitive Dataset</h2>
+        <p>Upload a local CSV, JSON, or SQLite database—or try a built-in multi-table sample right now. Your data never leaves localhost.</p>
+      </div>
+
+      <div id="dropZone" class="drop-zone" tabindex="0">
+        <input id="fileInput" type="file" accept=".csv,.json,.db,.sqlite,.sqlite3" hidden />
+        <div class="drop-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 16V4m0 0l-4 4m4-4l4 4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <p class="drop-title">Drop your <strong>.csv</strong>, <strong>.json</strong>, or <strong>.sqlite</strong> file here</p>
+        <p class="drop-sub">or <button id="btnBrowse" type="button" class="link-btn">browse local files</button></p>
+      </div>
+
+      <div class="divider"><span>OR LAUNCH A BUILT-IN SAMPLE DATASET</span></div>
+
+      <div id="sampleCards" class="sample-grid"></div>
+    </section>
+
+    <!-- Step 2 & 3: Workspace -->
+    <section id="workspaceSection" class="hidden">
+      <div class="workspace-header panel">
+        <div>
+          <span class="eyebrow">ACTIVE VAULT SESSION</span>
+          <h2 id="datasetTitle">Dataset</h2>
+          <p id="datasetMeta" class="muted"></p>
+        </div>
+        <div id="tableTabs" class="table-tabs"></div>
+      </div>
+
+      <div class="grid-2col">
+        <!-- Schema & PII Audit -->
+        <section class="panel">
+          <div class="section-head row-between">
+            <div>
+              <h3>2. PII &amp; Schema Audit</h3>
+              <p class="muted">Real sensitive values are automatically masked in previews. Override any column's synthesis rule below.</p>
+            </div>
+            <div id="piiCountBadges" class="badge-group"></div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Column</th>
+                  <th>Detected Type</th>
+                  <th>PII Risk</th>
+                  <th>Stats</th>
+                  <th>Masked Preview</th>
+                  <th>Synthesis Rule</th>
+                </tr>
+              </thead>
+              <tbody id="schemaBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Synthesis Controls -->
+        <aside class="panel controls-panel">
+          <div class="section-head">
+            <h3>3. Twin Synthesis Controls</h3>
+            <p class="muted">Tune dataset scale, correlation copula, and privacy noise.</p>
+          </div>
+
+          <div class="control-group">
+            <label for="scaleSelect">Output Scale Factor</label>
+            <select id="scaleSelect">
+              <option value="0.5">0.5× (Half Size)</option>
+              <option value="1.0" selected>1.0× (Exact Twin Size)</option>
+              <option value="2.0">2.0× (2× Upsample)</option>
+              <option value="5.0">5.0× (5× Stress Test)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <div class="row-between">
+              <label for="noiseRange">Privacy Noise / Jitter</label>
+              <span id="noiseValue" class="mono accent">0.25 (Balanced)</span>
+            </div>
+            <input id="noiseRange" type="range" min="0" max="1" step="0.05" value="0.25" />
+            <div class="range-hints">
+              <span>0.0 Exact Shape</span>
+              <span>1.0 Max Anonymity</span>
+            </div>
+          </div>
+
+          <div class="control-group checkbox-row">
+            <input id="corrToggle" type="checkbox" checked />
+            <label for="corrToggle">Preserve Multi-Column Correlations (Gaussian Copula)</label>
+          </div>
+
+          <div class="control-group">
+            <label for="seedInput">Deterministic Seed</label>
+            <input id="seedInput" type="number" value="42" min="1" max="999999" />
+          </div>
+
+          <button id="btnSynthesize" class="btn btn-primary btn-full">
+            Generate Synthetic Twin
+          </button>
+
+          <div id="fkNotice" class="fk-box hidden"></div>
+        </aside>
+      </div>
+
+      <!-- Step 4: Evaluation & Visual Diff -->
+      <section id="resultsSection" class="hidden">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Privacy Safety Score</span>
+            <strong id="kpiPrivacy" class="kpi-value emerald">—</strong>
+            <span id="kpiPrivacySub" class="kpi-sub">Zero PII overlap</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Statistical Fidelity</span>
+            <strong id="kpiFidelity" class="kpi-value cyan">—</strong>
+            <span id="kpiFidelitySub" class="kpi-sub">Marginal + correlation match</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">PII Leak Audit</span>
+            <strong id="kpiLeak" class="kpi-value">—</strong>
+            <span id="kpiLeakSub" class="kpi-sub">Exact matches with original</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Nearest Record Distance</span>
+            <strong id="kpiDcr" class="kpi-value">—</strong>
+            <span id="kpiDcrSub" class="kpi-sub">Median normalized DCR</span>
+          </div>
+        </div>
+
+        <div class="panel export-bar">
+          <div>
+            <h3>4. Export Verified Synthetic Twin</h3>
+            <p class="muted">Download ready-to-use test data or the full JSON privacy audit report.</p>
+          </div>
+          <div class="export-buttons">
+            <button data-fmt="csv" class="btn btn-secondary export-btn">Download CSV</button>
+            <button data-fmt="json" class="btn btn-secondary export-btn">Download JSON</button>
+            <button data-fmt="sqlite" class="btn btn-secondary export-btn">Download SQLite</button>
+            <button id="btnDownloadReport" class="btn btn-ghost">Audit Report (.json)</button>
+          </div>
+        </div>
+
+        <div class="grid-2col">
+          <section class="panel">
+            <div class="section-head">
+              <h3>Distribution Accuracy (Real vs. Synthetic Twin)</h3>
+              <p class="muted">Side-by-side frequency comparison for numeric histograms and category shares.</p>
+            </div>
+            <div id="distCharts" class="charts-stack"></div>
+          </section>
+
+          <section class="panel">
+            <div class="section-head">
+              <h3>Correlation Matrix Preservation</h3>
+              <p class="muted">Spearman rank correlations across numeric fields—real data vs. synthesized twin.</p>
+            </div>
+            <div id="corrMatrices" class="corr-wrap"></div>
+
+            <div class="section-head mt-lg">
+              <h3>PII Zero-Overlap Verification</h3>
+              <p class="muted">Intersection check on every sensitive column.</p>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th>Column</th>
+                    <th>Type</th>
+                    <th>Unique Real</th>
+                    <th>Unique Twin</th>
+                    <th>Leaked</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="piiAuditBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <div class="section-head row-between">
+            <div>
+              <h3>Side-by-Side Record Inspector</h3>
+              <p class="muted">Left: original rows (PII masked). Right: freshly synthesized twin rows.</p>
+            </div>
+            <div class="inspector-tabs">
+              <button id="tabShowSynth" class="tab-btn active">Synthetic Twin Preview</button>
+              <button id="tabShowReal" class="tab-btn">Masked Original Preview</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table compact" id="previewTable"></table>
+          </div>
+        </section>
+      </section>
+    </section>
+
+    <div id="toast" class="toast hidden"></div>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
